@@ -34,7 +34,8 @@ A set of [swift-log](https://github.com/apple/swift-log) `LogHandler` backends f
 
 - Swift 6.3 toolchain or later
 - macOS 15+, iOS 18+, tvOS 18+, watchOS 11+, or visionOS 2+
-- Linux, with the SQLite development headers installed (`libsqlite3-dev` on Debian/Ubuntu, `sqlite-devel` on Fedora/RHEL). `Destination.SQLFile` needs SQLite 3.45 or later for JSONB support (Ubuntu 24.04+, Debian 13+). `Destination.OS` is unavailable on Linux.
+- Linux, with the SQLite development headers installed (`libsqlite3-dev` on Debian/Ubuntu, `sqlite-devel` on Fedora/RHEL). `Destination.OS` is unavailable on Linux.
+- SQLite 3.45 or later for JSONB support (macOS 15, iOS 18, tvOS 18, watchOS11, visionOS 2, Ubuntu 24.04+, Debian 13+). If an older version is in use, plain JSON data will be stored.
 
 Dependencies: [swift-log](https://github.com/apple/swift-log).
 
