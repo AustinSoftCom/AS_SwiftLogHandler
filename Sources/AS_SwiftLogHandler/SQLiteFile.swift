@@ -12,6 +12,8 @@ import Synchronization
 
 private let SQLITE_TRANSIENT: (@convention(c) (UnsafeMutableRawPointer?) -> Void) = unsafeBitCast(uintptr_t.max, to: (@convention(c) (UnsafeMutableRawPointer?) -> Void).self)
 
+let supportsJSONB = sqlite3_libversion_number() >= 3_045_000
+
 /// Thrown only to abort `SQLiteFile.init` and return nil.
 private struct InitAborted: Error {}
 
@@ -324,7 +326,11 @@ extension SQLiteFile {
 			     .message:
 				"?"
 			case .metadata:
-				"jsonb(?)"
+				if supportsJSONB {
+					"jsonb(?)"
+				} else {
+					"?"
+				}
 			}
 		}
 
