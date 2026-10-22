@@ -1,0 +1,3 @@
+[submodule "austinsoft-ci"]
+	path = austinsoft-ci
+	url = https://gitserver.austinsoft.com/git/AustinSoftSPM/austinsoft-ci.git

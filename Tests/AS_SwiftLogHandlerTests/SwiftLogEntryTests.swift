@@ -5,6 +5,11 @@
 import Foundation
 @testable import Logging
 import Testing
+#if canImport(SQLite3)
+import SQLite3
+#else
+import CSQLite3
+#endif
 
 struct JSONValueTests {
 	/// A stringConvertible payload that is none of the specially-handled numeric types,
@@ -89,6 +94,19 @@ struct JSONValueTests {
 		let decoded = try JSONDecoder().decode(JSONValue.self, from: data)
 
 		#expect(decoded == value)
+	}
+	
+	@Test
+	func jsonbSupport() {
+		var db: OpaquePointer?
+		#expect(sqlite3_open(":memory:", &db) == SQLITE_OK)
+		defer { sqlite3_close(db) }
+
+		var stmt: OpaquePointer?
+		let probe = sqlite3_prepare_v2(db, "SELECT jsonb('{}')", -1, &stmt, nil)
+		sqlite3_finalize(stmt)
+
+		#expect(supportsJSONB == (probe == SQLITE_OK))
 	}
 }
 

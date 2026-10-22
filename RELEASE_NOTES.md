@@ -1,5 +1,11 @@
 # Release Notes
 
+## 2.1.1
+
+### ### Fixes
+
+- `JSONB` is not available on earlier versions of SQLite, so check for 3.45.0 and use textual JSON if before that version.
+
 ## 2.1.0
 
 ### Behavior changes
