@@ -44,10 +44,11 @@ actor SQLiteFile {
 		writesTilNextCheck = 0
 	}
 
-	init?(url: URL, fileHandling: Destination.LogRotation = .unbounded, queue: DispatchSerialQueue) {
+	init?(url: URL, fileHandling: Destination.LogRotation = .unbounded, queue: DispatchSerialQueue? = nil) {
 		self.url = url
 		self.fileHandling = fileHandling
-		executorQueue = queue
+		// Only create a queue when a new writer is created; existing writers keep theirs.
+		executorQueue = queue ?? DispatchSerialQueue(label: "sqlFileQueue(\(url.lastPathComponent))", qos: .userInteractive)
 		// Don't append to the current log file if it's already larger than the rotateAt size, if .rotateAt is set.
 		if case let .rotateAt(size: maxSize, maxIndex: maxIndex) = fileHandling {
 			let totalSize = Destination.SQLFile.size(url: url)
