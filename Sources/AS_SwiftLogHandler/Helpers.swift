@@ -33,11 +33,11 @@ enum Helpers {
 	private static func getWriter<W>(
 		url: URL,
 		fileHandling: Destination.LogRotation,
-		queue: DispatchSerialQueue,
+		queue: DispatchSerialQueue?,
 		unbox: (StoredFileType) -> W?,
 		box: (W) -> StoredFileType,
 		requestedTypeName: String,
-		make: (URL, Destination.LogRotation, DispatchSerialQueue) -> W?,
+		make: (URL, Destination.LogRotation, DispatchSerialQueue?) -> W?,
 		open: (W) -> Bool
 	) -> W? {
 		activeWriters.withLock { activeWriters in
@@ -63,7 +63,7 @@ enum Helpers {
 	static func getWriter(
 		url: URL,
 		fileHandling: Destination.LogRotation,
-		queue: DispatchSerialQueue
+		queue: DispatchSerialQueue? = nil
 	) -> FileWriter? {
 		getWriter(
 			url: url, fileHandling: fileHandling, queue: queue,
@@ -84,7 +84,7 @@ enum Helpers {
 	static func getWriter(
 		url: URL,
 		fileHandling: Destination.LogRotation,
-		queue: DispatchSerialQueue
+		queue: DispatchSerialQueue? = nil
 	) -> SQLiteFile? {
 		getWriter(
 			url: url, fileHandling: fileHandling, queue: queue,
