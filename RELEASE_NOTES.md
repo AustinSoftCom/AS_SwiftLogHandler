@@ -1,5 +1,12 @@
 # Release Notes
 
+## 2.1.2
+
+### Fixes
+
+- **Fixed a crash when more than one `File` or `SQLFile` handler wrote to the same URL.** Handlers for the same URL share one writer, but each handler synchronized on the queue it was created with instead of the writer's queue, so a handler given a different queue (or the default) crashed on its first write. Handlers now always use the shared writer's queue, and a handler that's copied and then changed keeps that queue.
+- The `queue` passed to `File` or `SQLFile` is now used only when no writer for that URL exists yet; otherwise the existing writer's queue is used. A default queue is created only when a new writer is.
+
 ## 2.1.1
 
 ### ### Fixes
