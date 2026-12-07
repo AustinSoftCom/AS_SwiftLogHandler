@@ -45,10 +45,10 @@ extension Destination {
 		let label: String
 		/// The url to the file
 		let url: URL
-		/// The file writer actor
+		/// The file writer actor. Its `executorQueue` is the bridging queue between our
+		/// synchronous functionality and actor functionality — always use it, since a shared
+		/// writer may be running on a different queue than the one passed to `init`.
 		var fileWriter: FileWriter?
-		/// The bridging queue between our synchronous functionality and actor functionality
-		let queue: DispatchSerialQueue
 		public var openCount: Int {
 			guard let fileWriter else {
 				return 0
@@ -81,7 +81,8 @@ extension Destination {
 		 - Parameter url: file URL where to write the log file
 		 - Parameter fileHandling: how to manage large logs
 		 - Parameter logLevel: the minimum log level to write to the log file
-		 - Parameter queue: the specific DispatchSerialQueue to use for serializing output
+		 - Parameter queue: the specific DispatchSerialQueue to use for serializing output. Ignored if a
+		   writer for `url` already exists, as the existing writer's queue is used instead.
 		 - Parameter metadataProvider: the optional Metadata provider to use with this logger
 		 */
 		public init(
@@ -95,10 +96,8 @@ extension Destination {
 			self.label = label
 			self.url = url
 			_logLevel = logLevel
-			let serialQueue = queue ?? DispatchSerialQueue(label: "fileQueue(\(url.deletingPathExtension().lastPathComponent))", qos: .userInteractive)
-			self.queue = serialQueue
 			_metadataProvider = metadataProvider
-			fileWriter = Helpers.getWriter(url: url, fileHandling: fileHandling, queue: serialQueue)
+			fileWriter = Helpers.getWriter(url: url, fileHandling: fileHandling, queue: queue)
 			if fileWriter == nil {
 				try? FileHandle.standardError.write(contentsOf: Data("AS_SwiftLogHandler: File couldn't initialize (read-only/full filesystem?), logging disabled\n".utf8))
 			}
@@ -133,7 +132,7 @@ extension Destination {
 			)
 			let logMessage = Helpers.package(message: event.message.description, metadata: metadata, includePrivate: false)
 			let logLine = "\(dateTime) [\(label)] [\(event.level.string)] \(file):\(event.line) (\(event.function)): \(logMessage)\n"
-			queue.sync {
+			fileWriter?.executorQueue.sync {
 				fileWriter?.assumeIsolated { writer in
 					writer.write(logLine)
 				}
@@ -173,7 +172,7 @@ extension Destination.File: Destination.FileHandling {
 		guard let fileWriter else {
 			return false
 		}
-		return queue.sync {
+		return fileWriter.executorQueue.sync {
 			fileWriter.assumeIsolated { writer in
 				writer.open()
 			}
@@ -188,7 +187,7 @@ extension Destination.File: Destination.FileHandling {
 		defer {
 			Helpers.checkWriter(fileWriter)
 		}
-		return queue.sync {
+		return fileWriter.executorQueue.sync {
 			fileWriter.assumeIsolated { writer in
 				writer.close()
 			}
@@ -196,7 +195,7 @@ extension Destination.File: Destination.FileHandling {
 	}
 
 	public func flush() {
-		queue.sync {
+		fileWriter?.executorQueue.sync {
 			// Wait until the queue hits our block.
 		}
 	}
@@ -205,7 +204,11 @@ extension Destination.File: Destination.FileHandling {
 		// Wait for every prior op on our serial queue to complete by enqueueing one behind
 		// them and awaiting its completion.
 		await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-			queue.sync {
+			guard let fileWriter else {
+				continuation.resume()
+				return
+			}
+			fileWriter.executorQueue.sync {
 				continuation.resume()
 			}
 		}

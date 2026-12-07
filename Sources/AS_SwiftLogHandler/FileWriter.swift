@@ -19,10 +19,11 @@ actor FileWriter {
 	init?(
 		url: URL,
 		fileHandling: Destination.LogRotation = .unbounded,
-		queue: DispatchSerialQueue
+		queue: DispatchSerialQueue? = nil
 	) {
 		self.url = url
-		executorQueue = queue
+		// Only create a queue when a new writer is created; existing writers keep theirs.
+		executorQueue = queue ?? DispatchSerialQueue(label: "fileQueue(\(url.deletingPathExtension().lastPathComponent))", qos: .userInteractive)
 		self.fileHandling = fileHandling
 		fileHandle = Self.openFile(at: url)
 		if fileHandle == nil {
